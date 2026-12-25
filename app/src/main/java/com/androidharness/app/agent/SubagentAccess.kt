@@ -20,15 +20,20 @@ enum class SubagentAccess(val why: String, val fix: String) {
     PLAN("Plan mode is active", "The change can be made after the user approves the plan."),
     BACKGROUND("background subagents only read", "The main agent can make the change, or run this as a foreground task."),
     REQUESTED("this task was started with read_only", "The main agent can make the change, or start the task without read_only."),
-    SETTING_OFF("the user turned off Subagent action tools", "The main agent can make the change, or the user can turn it on in Settings → Sub-Agent settings.");
+    SETTING_OFF("the user turned off Subagent action tools", "The main agent can make the change, or the user can turn it on in Settings → Sub-Agent settings."),
+    /** A background /learn task: read-only tools plus the browser and memory it needs to learn a topic. */
+    LEARNING("this background task only browses and saves memories", "The main agent can make other changes."),
 
     val canAct: Boolean get() = this == INHERITED
 
-    fun allows(tool: Tool): Boolean = !isReserved(tool.name) && (canAct || tool.isReadOnly)
+    fun allows(tool: Tool): Boolean = when (this) {
+        LEARNING -> tool.name in LEARN_TOOLS || (!isReserved(tool.name) && tool.isReadOnly)
+        else -> !isReserved(tool.name) && (canAct || tool.isReadOnly)
+    }
 
     /** Why [name] cannot run in this subagent, or null when nothing here blocks it. */
     fun refusal(name: String, tool: Tool?): String? = when {
-        isReserved(name) -> "$name belongs to the main agent and is not available to subagents. Continue without it."
+        isReserved(name) && !(tool != null && allows(tool)) -> "$name belongs to the main agent and is not available to subagents. Continue without it."
         tool == null -> "Unknown tool: $name"
         !allows(tool) -> "$name was blocked because $why, so this subagent has read-only tools. $fix " +
             "Do not retry it. Say in your final answer what still needs to be done."
@@ -40,8 +45,16 @@ enum class SubagentAccess(val why: String, val fix: String) {
         private val RESERVED = setOf("ask_user", "task", "remember", "todo_write")
         fun isReserved(name: String): Boolean = name in RESERVED || name.startsWith("subagent_")
 
-        fun of(mode: AgentMode, background: Boolean, readOnlyRequested: Boolean, actionToolsOn: Boolean): SubagentAccess = when {
+        /** Browser and memory tools a background learning task may use; memory is otherwise reserved for the main agent. */
+        val LEARN_TOOLS = setOf(
+            "browser_navigate", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_eval",
+            "browser_get_dom", "browser_get_logs", "browser_screenshot", "browser_wait_for", "browser_back",
+            "browser_forward", "browser_refresh", "browser_get_url", "remember", "recall",
+        )
+
+        fun of(mode: AgentMode, background: Boolean, readOnlyRequested: Boolean, actionToolsOn: Boolean, learning: Boolean = false): SubagentAccess = when {
             mode == AgentMode.PLAN -> PLAN
+            background && learning -> LEARNING
             background -> BACKGROUND
             readOnlyRequested -> REQUESTED
             !actionToolsOn -> SETTING_OFF

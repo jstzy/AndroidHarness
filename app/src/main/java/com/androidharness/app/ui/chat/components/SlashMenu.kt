@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.RateReview
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ShortText
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Icon
@@ -139,6 +140,8 @@ private fun slashEntries(state: ChatUiState): List<SlashEntry> {
             add(SlashEntry("/init", s(R.string.slash_init_title), s(R.string.slash_init_hint), SlashCommands.Kind.INIT, Icons.Outlined.Description))
             add(SlashEntry("/env", s(R.string.slash_env_title), s(R.string.slash_env_hint), SlashCommands.Kind.ENV, Icons.Outlined.Terminal))
             add(SlashEntry("/doctor", s(R.string.slash_doctor_title), s(R.string.slash_doctor_hint), SlashCommands.Kind.DOCTOR, Icons.Outlined.HealthAndSafety))
+            add(SlashEntry(SlashCommands.LEARN_COMMAND, s(R.string.slash_learn_title), s(R.string.slash_learn_hint), SlashCommands.Kind.LEARN,
+                Icons.Outlined.Search, s(R.string.slash_usage_learn)))
             // The built-in /plan already loads the plan skill, so it is not listed twice.
             state.skills.filter { it.enabled && it.name != "plan" }.forEach { skill ->
                 add(SlashEntry("/${skill.name}", skill.name, skill.description, SlashCommands.Kind.SKILL, Icons.Outlined.Bolt,

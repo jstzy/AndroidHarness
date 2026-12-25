@@ -451,6 +451,9 @@ internal object AgentSettingsCatalog {
             R.string.local_experimental_title, "local model on device experimental acceleration gpu npu",
             userOnlyValues = setOf("true"),
             read = { it.localModelExperimental.toString() }, write = { r, v -> r.setLocalModelExperimental(bool(v)) }),
+        AgentSetting("local_unrestricted_mode", R.string.local_unrestricted_title, SettingsPage.LOCAL_MODELS, SettingKind.Toggle,
+            "Local models only. Removes the app's extra content guardrails from their instructions. Only you can turn it on.", R.string.local_unrestricted_title, "local model unrestricted uncensored guardrails refusal",
+            sensitive = true, userOnlyValues = setOf("true"), read = { it.localUnrestrictedMode.toString() }, write = { r, v -> r.setLocalUnrestrictedMode(bool(v)) }),
         // Web search
         // Web search: one switch per provider. Every one that is on and has a key (or needs none) takes part.
         *com.androidharness.app.tools.SearchProviders.ids.map { id ->

@@ -10,7 +10,7 @@ import com.androidharness.app.skills.buildSlashSkillsMessage
 object SlashCommands {
 
     enum class Kind {
-        CLEAR, COMPACT, AUTO_COMPACT, COST, CONTEXT, DOCTOR, INIT, SKILLS, SKILL, SNIPPET, UNKNOWN, PLAIN, PLAN, ENV, BTW, REVIEW, GOAL,
+        CLEAR, COMPACT, AUTO_COMPACT, COST, CONTEXT, DOCTOR, INIT, SKILLS, SKILL, SNIPPET, UNKNOWN, PLAIN, PLAN, ENV, BTW, REVIEW, GOAL, LEARN,
     }
 
     enum class Dispatch { START, QUEUE }
@@ -171,6 +171,11 @@ object SlashCommands {
         if (command == GOAL_COMMAND && "goal" !in skillNames && snippetBodies.keys.none { it.equals("goal", ignoreCase = true) }) {
             return Result(Kind.GOAL, goalArgument = argument.trim())
         }
+        if (command == LEARN_COMMAND && "learn" !in skillNames && snippetBodies.keys.none { it.equals("learn", ignoreCase = true) }) {
+            val topic = argument.trim()
+            return if (topic.isEmpty()) Result(Kind.UNKNOWN, error = "Usage: /learn <topic>")
+            else Result(Kind.LEARN, agentText = learnPrompt(topic))
+        }
         return when (command) {
             "/clear" -> Result(Kind.CLEAR)
             "/compact" -> Result(Kind.COMPACT)
@@ -232,6 +237,33 @@ object SlashCommands {
 
     const val SIDE_COMMAND = "/btw"
     const val GOAL_COMMAND = "/goal"
+    const val LEARN_COMMAND = "/learn"
+
+    /**
+     * /learn <topic>: one agent turn that researches the topic in the in-app browser,
+     * reads pages and videos on screen, saves what it learns to memory and summarizes.
+     * The user can interrupt the turn at any time with the normal stop or steer controls.
+     */
+    fun learnPrompt(topic: String): String {
+        val encoded = java.net.URLEncoder.encode(topic, "UTF-8")
+        return """
+            Learn mode. Topic: $topic
+
+            Goal: learn this topic from the web, keep the durable facts as memory, and report what you learned.
+
+            Run this as ONE background task so the user can keep chatting: call task with background true, learn true, a short name, and this whole list as its prompt. Then tell the user it is learning in the background and that they can ask you for the result later (subagent_status shows progress). If the task is refused, run the steps yourself in this turn.
+
+            Steps for the learning task:
+            1. Plan 3 to 5 sub-questions covering basics, practice and common pitfalls. Track them with todo_write.
+            2. For each sub-question, search with web_search. Open the best sources with browser_navigate and read them with browser_read or read_screen. Prefer official docs, tutorials and reputable sites.
+            3. Search for videos: browser_navigate to https://www.youtube.com/results?search_query=$encoded and read the titles and channels with read_screen. Open one or two good videos and read what is visible on screen (title, description, chapters). Never claim you watched a video you did not read.
+            4. If the topic is a skill, write a small example in a code block and check it against your sources.
+            5. Save short, standalone facts with remember, in a folder named after the topic when possible, so later chats can use them.
+            6. Finish with a summary: key concepts, a short how-to, the best sources as links, and what is still uncertain. Cite sources.
+
+            The user can interrupt at any time. If they do, stop and summarize what you have so far. Stop when coverage is good enough, not when a budget runs out. Do not change project files unless the user asks.
+        """.trimIndent()
+    }
     private val WHITESPACE = Regex("\\s+")
 
     /** Chat mode skips slash commands, except this one that never reaches the agent. */
@@ -261,7 +293,7 @@ object SlashCommands {
         return when (kind) {
             Kind.SKILL -> Pick.AttachSkill(entryCommand.removePrefix("/"), text)
             // These wait for their argument, so they stay in the composer to be finished and sent.
-            Kind.BTW, Kind.AUTO_COMPACT, Kind.PLAN -> Pick.Insert(withText)
+            Kind.BTW, Kind.AUTO_COMPACT, Kind.PLAN, Kind.LEARN -> Pick.Insert(withText)
             // /goal opens its sheet at once, carrying any goal text already typed.
             Kind.GOAL -> Pick.Send(withText.trim())
             Kind.REVIEW -> Pick.Send(withText.trim())

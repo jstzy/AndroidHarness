@@ -1231,6 +1231,11 @@
     <string name="slash_env_title">Linux environment</string>
     <string name="slash_env_hint">Check, update, install or repair it</string>
     <string name="slash_doctor_title">Harness doctor</string>
+    <string name="slash_learn_title">Learn</string>
+    <string name="slash_learn_hint">Research a topic in the browser, watch videos, save what it learns</string>
+    <string name="slash_usage_learn">topic</string>
+    <string name="local_unrestricted_title">Unrestricted mode</string>
+    <string name="local_unrestricted_desc">For on-device models. Removes the app\'s extra content guardrails from their instructions. Only you can turn it on.</string>
     <string name="slash_doctor_hint">Self-test every harness tool</string>
     <string name="slash_usage_skill">instructions, optional</string>
     <string name="slash_snippet_hint">Saved prompt snippet</string>

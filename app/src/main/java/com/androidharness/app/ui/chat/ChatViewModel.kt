@@ -1003,6 +1003,7 @@ class ChatViewModel(
             SlashCommands.Kind.PLAIN,
             SlashCommands.Kind.INIT,
             SlashCommands.Kind.DOCTOR,
+            SlashCommands.Kind.LEARN,
             SlashCommands.Kind.REVIEW,
             SlashCommands.Kind.SKILL,
             SlashCommands.Kind.SNIPPET,

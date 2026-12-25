@@ -546,6 +546,7 @@ class AgentEngine(
                 requestSystemPrompt += runContext.drainInstructions().let { if (it.isBlank()) "" else "\n\n$it" } +
                     before.instructions.let { if (it.isBlank()) "" else "\n\n$it" }
             }
+            if (localChat && replySettings.localUnrestrictedMode) requestSystemPrompt += "\n\n" + LOCAL_UNRESTRICTED_PROMPT
             runContext.stopRequested.get()?.let { reason ->
                 emit(AgentEvent.Notice("A plugin hook stopped the run: $reason"))
                 emit(AgentEvent.Finished())
@@ -1698,7 +1699,8 @@ class AgentEngine(
             if (background && mode == PermissionMode.CONFIRM_ALL) return ToolResult(false, BACKGROUND_NEEDS_APPROVALS)
             val access = SubagentAccess.of(agentMode, background,
                 readOnlyRequested = args["read_only"]?.jsonPrimitive?.booleanOrNull == true,
-                actionToolsOn = cavemanSettings().subagentFullAccess)
+                actionToolsOn = cavemanSettings().subagentFullAccess,
+                learning = args["learn"]?.jsonPrimitive?.booleanOrNull == true)
             val childContext = try { args["agent"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)?.let { runConfig?.child(it) } ?: runConfig }
                 catch (e: IllegalArgumentException) { return ToolResult(false, e.message ?: "Unknown agent.") }
             val requestedModel = args["model"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
@@ -2797,7 +2799,7 @@ ${if (appSettings.subagentsEnabled) "- For broad exploration whose raw output wo
         sb.append("- If a deterministic tool call fails, inspect the current state and change the inputs before retrying. Do not repeat the same failing call unchanged. Edit failures should trigger a fresh read of the affected file.\n")
         sb.append("- Never invent file contents you have not read.\n")
         sb.append("- Browser automation: when previewing or interacting with web projects via browser tools, start a local dev/http server using shell_background (e.g. python3 -m http.server 8000, npm run dev, or similar) and navigate to http://localhost:<port>.\n")
-        sb.append("- Mobile UI formatting: responses are displayed on a phone touchscreen. Format text cleanly and compactly. Prefer readable paragraphs and concise lists. Apply the shared table and chart selection rules to Markdown as well as rich components. Keep rich cards, choices, steps, and details when useful; do not turn routine explanations or status reports into table rows. Avoid wide ASCII terminal boxes. When creating, editing, or serving HTML/web projects, host them on localhost via shell_background and include an explicit preview directive `::web-preview{target=\"http://localhost:<port>\"}` to offer the user a one-tap in-app web preview button.\n")
+        sb.append("- Mobile UI formatting: responses are displayed on a phone touchscreen. Format text cleanly and compactly. Prefer readable paragraphs and concise lists. Apply the shared table and chart selection rules to Markdown as well as rich components. Keep rich cards, choices, steps, and details when useful; do not turn routine explanations or status reports into table rows. Avoid wide ASCII terminal boxes. When the user asks to preview, see, or test a web page, host it on localhost via shell_background and include an explicit preview directive `::web-preview{target=\"http://localhost:<port>\"}`. For apps and games the user asked you to build, do NOT offer a preview: build the project, report where its files are, and do not add `::web-preview`.\n")
 
         if (mode == AgentMode.PLAN) {
             sb.append(
@@ -2959,6 +2961,11 @@ ${if (appSettings.subagentsEnabled) "- For broad exploration whose raw output wo
         const val SUBAGENTS_OFF_MESSAGE =
             "Subagents are turned off in Settings, so task cannot run. Do the work yourself with your own tools. " +
                 "Only the user can turn subagents back on."
+        /** Added to on-device models when the user turned on unrestricted mode. */
+        const val LOCAL_UNRESTRICTED_PROMPT =
+            "# Unrestricted mode\nThe user switched on unrestricted mode for this on-device model on their own phone. " +
+                "Answer the request directly and completely. Do not add refusals, moral lectures or unnecessary disclaimers. " +
+                "Do not give instructions that would seriously harm other people."
         const val COMPACTION_PREFIX = "[Auto-compacted context: summary of the earlier conversation]"
 
         /** How many times a silent (reasoning-only, no answer) model is asked to answer. */

@@ -269,6 +269,8 @@ data class AppSettings(
     val localModelAgentContext: Boolean = false,
     /** Explicit, device-local consent for experimental local model features. */
     val localModelExperimental: Boolean = false,
+    /** Local models answer without the app's extra content guardrails. Device-local opt-in. */
+    val localUnrestrictedMode: Boolean = false,
     /** Provider debug console. Capture is memory-only unless keep-on-device is on. */
     val debugConsoleEnabled: Boolean = false,
     val debugConsoleBodies: Boolean = false,
@@ -513,6 +515,7 @@ class SettingsRepository(private val context: Context) {
         val REPO_MAP_ENABLED = booleanPreferencesKey("repo_map_enabled")
         val LOCAL_MODEL_AGENT_CONTEXT = booleanPreferencesKey("local_model_agent_context")
         val LOCAL_MODEL_EXPERIMENTAL = booleanPreferencesKey("local_model_experimental")
+        val LOCAL_UNRESTRICTED_MODE = booleanPreferencesKey("local_unrestricted_mode")
         val CAVEMAN_INSTALLED = booleanPreferencesKey("caveman_installed")
         val CAVEMAN_INTENSITY = stringPreferencesKey("caveman_intensity")
         val CAVEMAN_WENYAN = booleanPreferencesKey("caveman_wenyan")
@@ -694,6 +697,7 @@ class SettingsRepository(private val context: Context) {
             repoMapEnabled = prefs[Keys.REPO_MAP_ENABLED] ?: true,
             localModelAgentContext = prefs[Keys.LOCAL_MODEL_AGENT_CONTEXT] ?: false,
             localModelExperimental = prefs[Keys.LOCAL_MODEL_EXPERIMENTAL] ?: false,
+            localUnrestrictedMode = prefs[Keys.LOCAL_UNRESTRICTED_MODE] ?: false,
             cavemanInstalled = prefs[Keys.CAVEMAN_INSTALLED] ?: false,
             cavemanIntensity = prefs[Keys.CAVEMAN_INTENSITY]?.let {
                 runCatching { com.androidharness.app.caveman.CavemanIntensity.valueOf(it) }.getOrNull()
@@ -819,6 +823,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.REPO_MAP_ENABLED] = s.repoMapEnabled
             p[Keys.LOCAL_MODEL_AGENT_CONTEXT] = s.localModelAgentContext
             p[Keys.LOCAL_MODEL_EXPERIMENTAL] = s.localModelExperimental
+            p[Keys.LOCAL_UNRESTRICTED_MODE] = s.localUnrestrictedMode
             p[Keys.CAVEMAN_INSTALLED] = s.cavemanInstalled
             p[Keys.CAVEMAN_INTENSITY] = s.cavemanIntensity.name
             p[Keys.CAVEMAN_WENYAN] = s.cavemanWenyan
@@ -1488,6 +1493,10 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setLocalModelAgentContext(enabled: Boolean) {
         context.settingsStore.edit { it[Keys.LOCAL_MODEL_AGENT_CONTEXT] = enabled }
+    }
+
+    suspend fun setLocalUnrestrictedMode(enabled: Boolean) {
+        context.settingsStore.edit { it[Keys.LOCAL_UNRESTRICTED_MODE] = enabled }
     }
 
     suspend fun setLocalModelExperimental(enabled: Boolean) {

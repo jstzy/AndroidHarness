@@ -31,6 +31,7 @@ class TaskTool : Tool {
             "name" to Schema.string("Short name for this subagent, such as Build checker or UI reviewer. Keep it under 40 characters."),
             "background" to Schema.boolean("Run independently and return a task_id immediately (default false). Requires Allow background delegation in Settings. Background agents use read-only tools."),
             "read_only" to Schema.boolean("Keep this subagent to read-only tools (default false). Use it for research, exploration and review."),
+            "learn" to Schema.boolean("With background: true, lets this task use the in-app browser and save memories while the user keeps chatting. Used by /learn; other changes stay blocked."),
             "prompt" to Schema.string(
                 "The question or task and everything the subagent needs to know; " +
                     "it does NOT share this conversation's context.",
